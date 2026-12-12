@@ -21,7 +21,7 @@ import type { CalendarEvent, GameId } from "../types.js";
 // - miHoYo: the official "…前瞻特别节目预告" post, e.g.
 //   "前瞻特别节目将于9月12日（本周六）20:00正式开启".
 // - Wuthering Waves: "x.x版本前瞻通讯将于2026年9月19日19:00正式播出" (title of
-//   newer posts) or the body of an older "x.x版本前瞻通讯预告" post.
+//   newer posts) or the body of a "…x.x版本前瞻通讯预告" post (older versions and 4.0).
 
 const SOURCE_TZ_OFFSET = "+08:00";
 const SOURCE_TZ_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -73,7 +73,15 @@ const MIYOUSHE_POST_MATCH_WINDOW_MS = 3 * DAY_MS;
 const WW_KUROBBS_OFFICIAL_USER_ID = "10012001";
 const WW_KUROBBS_GAME_ID = 3;
 const WW_KUROBBS_SEARCH_KEYWORD = "前瞻通讯";
-const WW_KUROBBS_SEARCH_PAGES = 2;
+// Search is ranked by relevance, not date, and fan posts crowd the generic
+// keyword: the 4.0 preview ("…年度篇章启幕，4.0版本前瞻通讯预告") was not in the
+// first 40 "前瞻通讯" hits. The narrower keywords put preview posts on page one.
+const WW_KUROBBS_SEARCHES: ReadonlyArray<{ keyword: string; pageIndex: number }> = [
+  { keyword: WW_KUROBBS_SEARCH_KEYWORD, pageIndex: 1 },
+  { keyword: WW_KUROBBS_SEARCH_KEYWORD, pageIndex: 2 },
+  { keyword: "前瞻通讯预告", pageIndex: 1 },
+  { keyword: "正式播出", pageIndex: 1 },
+];
 const WW_KUROBBS_SEARCH_PAGE_SIZE = 20;
 const WW_MAX_DETAIL_REQUESTS = 4;
 const WW_DEFAULT_SEARCH_API = "https://api.kurobbs.com/forum/search/v2/post";
@@ -815,11 +823,11 @@ export async function fetchWwLivestreamCodeEvents(
   const detailUrl = env.WW_KUROBBS_POST_DETAIL_API_URL ?? WW_DEFAULT_POST_DETAIL_API;
 
   const pageResults = await Promise.allSettled(
-    Array.from({ length: WW_KUROBBS_SEARCH_PAGES }, (_, i) =>
+    WW_KUROBBS_SEARCHES.map(({ keyword, pageIndex }) =>
       fetchKurobbsJson(searchUrl, {
-        keyword: WW_KUROBBS_SEARCH_KEYWORD,
+        keyword,
         gameId: WW_KUROBBS_GAME_ID,
-        pageIndex: i + 1,
+        pageIndex,
         pageSize: WW_KUROBBS_SEARCH_PAGE_SIZE,
       })
     )
@@ -850,9 +858,14 @@ export async function fetchWwLivestreamCodeEvents(
     }
   }
 
-  const ordered = [...candidates.values()]
-    .sort((a, b) => b.createMs - a.createMs)
-    .slice(0, WW_MAX_DETAIL_REQUESTS);
+  const newestFirst = [...candidates.values()].sort((a, b) => b.createMs - a.createMs);
+  const ordered = newestFirst.slice(0, WW_MAX_DETAIL_REQUESTS);
+  // A preview whose title has no time needs its body; after the stream, newer
+  // recap and content posts can push it out of the newest few.
+  const undatedPreview = newestFirst.find(
+    (candidate) => isWwPreviewTitle(candidate.title) && !titleHasLivestreamStart(candidate)
+  );
+  if (undatedPreview && !ordered.includes(undatedPreview)) ordered.push(undatedPreview);
   const details = await Promise.all(
     ordered.map((candidate) =>
       fetchKurobbsJson(detailUrl, {
@@ -917,6 +930,17 @@ export async function fetchWwLivestreamCodeEvents(
   return [...dedupeByCodes(out), ...collectWwScheduleEvents([...candidates.values()], ordered, details)];
 }
 
+function isWwPreviewTitle(title: string): boolean {
+  return (
+    title.includes(WW_KUROBBS_SEARCH_KEYWORD) &&
+    (title.includes(PREVIEW_ANNOUNCEMENT_KEYWORD) || title.includes("将于"))
+  );
+}
+
+function titleHasLivestreamStart(candidate: WwCodePostCandidate): boolean {
+  return extractLivestreamStart(candidate.title, { fallbackYear: sourceYearFromMs(candidate.createMs) }) != null;
+}
+
 // Newer preview posts carry the stream time in the title; older ones only in
 // the body, which is available when the post was among the detail requests.
 function collectWwScheduleEvents(
@@ -925,10 +949,7 @@ function collectWwScheduleEvents(
   details: unknown[]
 ): CalendarEvent[] {
   const announced = candidates.flatMap((candidate) => {
-    const isPreview =
-      candidate.title.includes(WW_KUROBBS_SEARCH_KEYWORD) &&
-      (candidate.title.includes(PREVIEW_ANNOUNCEMENT_KEYWORD) || candidate.title.includes("将于"));
-    if (!isPreview) return [];
+    if (!isWwPreviewTitle(candidate.title)) return [];
     const detailIndex = detailed.indexOf(candidate);
     const detail = detailIndex >= 0 ? details[detailIndex] : null;
     const postDetail =

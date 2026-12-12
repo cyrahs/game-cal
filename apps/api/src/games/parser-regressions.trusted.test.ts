@@ -1253,10 +1253,13 @@ test("livestream codes: Wuthering Waves reads the official publisher comment", a
     const events = allEvents.filter((event) => !event.is_livestream);
     const listRequests = requests.filter((r) => r.url.endsWith("/forum/search/v2/post"));
     const detailRequests = requests.filter((r) => r.url.endsWith("/forum/getPostDetail"));
-    assert.equal(listRequests.length, 2);
+    assert.equal(listRequests.length, 4);
     assert.ok(listRequests.every((r) => r.source === "android"));
     assert.ok(listRequests.every((r) => new URLSearchParams(r.body).get("gameId") === "3"));
-    assert.ok(listRequests.every((r) => new URLSearchParams(r.body).get("keyword") === "前瞻通讯"));
+    assert.deepEqual(
+      listRequests.map((r) => new URLSearchParams(r.body).get("keyword")),
+      ["前瞻通讯", "前瞻通讯", "前瞻通讯预告", "正式播出"]
+    );
     // Only official "前瞻" posts are opened; the community repost is skipped.
     assert.deepEqual(
       detailRequests.map((r) => new URLSearchParams(r.body).get("postId")).sort(),
@@ -1280,6 +1283,66 @@ test("livestream codes: Wuthering Waves reads the official publisher comment", a
     assert.equal(schedule[0]!.title, "3.7版本前瞻特别节目");
     assert.equal(schedule[0]!.start_time, "2026-09-19T19:00:00+08:00");
     assert.equal(schedule[0]!.linkUrl, "https://www.kurobbs.com/mc/post/1548053613414187008");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("livestream codes: Wuthering Waves finds a preview only the narrower search ranks", async () => {
+  // 4.0: "前瞻通讯" (2 pages) missed the preview post, whose title has no time;
+  // after the stream, four newer official 前瞻 posts outrank it by date.
+  const nowMs = Date.parse("2026-12-12T16:45:00+08:00");
+  const at = (iso: string) => String(Date.parse(iso));
+  const official = (postId: string, postTitle: string, iso: string) => ({
+    postId,
+    postTitle,
+    userId: "10012001",
+    userName: "鸣潮",
+    createTimestamp: at(iso),
+  });
+  const previewId = "1577659770143674368";
+  const generic = [
+    official("1581018835974070272", "《鸣潮》4.0版本<em>前瞻通讯</em> | 回顾影像", "2026-12-11T18:44:24+08:00"),
+    official("1581015403884138496", "《鸣潮》4.0版本内容<em>前瞻</em>", "2026-12-11T18:30:46+08:00"),
+    official("1580965852647227392", "《鸣潮》版本<em>前瞻</em> | 4.0版本内容<em>前瞻</em>", "2026-12-11T15:13:52+08:00"),
+    official("1580952784528535552", "《鸣潮》4.0版本场景<em>前瞻</em>", "2026-12-11T14:21:56+08:00"),
+  ];
+  const preview = official(
+    previewId,
+    "《鸣潮：永明的烬焰》年度篇章启幕，4.0版本<em>前瞻通讯预告</em>",
+    "2026-12-02T12:16:40+08:00"
+  );
+  const originalFetch = globalThis.fetch;
+  const detailIds: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    const url = String(_input);
+    const form = new URLSearchParams(typeof init?.body === "string" ? init.body : "");
+    if (url.endsWith("/forum/search/v2/post")) {
+      const postList = form.get("keyword") === "前瞻通讯预告" ? [generic[0], preview] : generic;
+      return jsonResponse({ code: 200, data: { postList, hasNext: 1 }, msg: "请求成功", success: true });
+    }
+    const postId = form.get("postId") ?? "";
+    detailIds.push(postId);
+    const postContent =
+      postId === previewId
+        ? [
+            { content: "《鸣潮：永明的烬焰》年度篇章启幕，4.0版本前瞻通讯将于2026年12月11日19:00正式播出。", contentType: 1 },
+            { content: "本次通讯将在《鸣潮》官方直播间播出，欢迎漂泊者准时收看！", contentType: 1 },
+          ]
+        : [{ content: "欢迎漂泊者前往观看。", contentType: 1 }];
+    return jsonResponse({
+      code: 200,
+      data: { gameId: 3, postDetail: { postId, postTitle: "", postTime: "2026-12-04 11:00", postContent }, comment: [] },
+    });
+  };
+
+  try {
+    const schedule = (await fetchWwLivestreamCodeEvents({}, nowMs)).filter((e) => e.is_livestream);
+    assert.ok(detailIds.includes(previewId));
+    assert.equal(schedule.length, 1);
+    assert.equal(schedule[0]!.id, `ww:livestream-code:schedule:${previewId}`);
+    assert.equal(schedule[0]!.title, "4.0版本前瞻特别节目");
+    assert.equal(schedule[0]!.start_time, "2026-12-11T19:00:00+08:00");
   } finally {
     globalThis.fetch = originalFetch;
   }
