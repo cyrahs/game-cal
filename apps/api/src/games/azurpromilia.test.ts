@@ -160,3 +160,17 @@ test("Azur Promilia: activity notices with an inline 活动时间 line are kept"
   assert.equal(event!.end_time, "2027-01-04T23:59:00+08:00");
   assert.equal(event!.is_gacha, undefined);
 });
+
+test("Azur Promilia: request sign matches the official site (md5 of timestamp + sorted query)", async () => {
+  const { manjuuSignHeaders, manjuuSortedQuery, needsNoticeBody } = await import("./azurpromiliaSource.js");
+  assert.equal(manjuuSortedQuery({ pageSize: 5, page: 1 }), "page=1&pageSize=5");
+  // Captured from the official news page.
+  assert.deepEqual(manjuuSignHeaders({ page: 1, pageSize: 5 }, 1797238567606), {
+    sign: "3064838657455d02887e0e315bd2e702",
+    timestamp: "1797238567606",
+  });
+  assert.equal(needsNoticeBody("弦定观测「桃笺为契」"), true);
+  assert.equal(needsNoticeBody("12月17日更新维护停机公告"), true);
+  assert.equal(needsNoticeBody("《蓝色星原：旅谣》弦定观测（角色限定观测）玩法概率公示"), false);
+  assert.equal(needsNoticeBody("Windows 10 / Windows 11|虚拟内存设置指南"), false);
+});

@@ -14,6 +14,8 @@ export interface RuntimeEnv {
   // 白银之城 official site news API base (…/server/index.php).
   SILVERPALACE_API_BASE_URL?: string;
   WW_NOTICE_API_URL?: string;
+  // 蓝色星原 official site notice API base (…/announce/web/announcement).
+  AZURPROMILIA_NOTICE_API_URL?: string;
 
   // Livestream ("前瞻") redemption code sources (optional overrides).
   MIYOUSHE_USER_POST_API_URL?: string;

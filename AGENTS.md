@@ -73,6 +73,7 @@ Upstream override URLs (optional):
 - `ZZZ_ACTIVITY_API_URL`
 - `ZZZ_CONTENT_API_URL`
 - 白银之城 official site API base: `SILVERPALACE_API_BASE_URL` (default `https://www.silverpalace.cn/server/index.php`)
+- 蓝色星原 official site notice API base: `AZURPROMILIA_NOTICE_API_URL` (default `https://api-grp.manjuu.com/announce/web/announcement`; requests carry the site's `sign` = md5(timestamp + sorted query))
 - Wuthering Waves official notice JSON:
   - `WW_NOTICE_API_URL`
 - Livestream (前瞻) redemption code sources:
