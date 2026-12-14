@@ -66,6 +66,8 @@ export function isGachaEventTitle(game: GameId, title: string): boolean {
     case "silverpalace":
       // 「蝼蚁的复仇」限时剧目开场 (characters), 「她心、炉芯」限时独白开场 (动机, the weapon slot).
       return /限时(?:剧目|独白)/.test(normalized);
+    case "azurpromilia":
+      return /(?:弦定|羁点)观测\s*「/.test(normalized) && !normalized.includes("概率公示");
     default: {
       const _exhaustive: never = game;
       return _exhaustive;
@@ -204,6 +206,12 @@ export function classifyGachaEvent(game: GameId, title: string, content?: string
       if (hasWeapon && !hasCharacter) return "weapon";
       return mergeGachaKind(hasCharacter, hasWeapon);
     }
+    case "azurpromilia": {
+      // 弦定观测 = limited character banner, 羁点观测 = limited 灵子 (weapon-like) banner.
+      const hasCharacter = normalizedTitle.includes("弦定观测");
+      const hasWeapon = normalizedTitle.includes("羁点观测");
+      return mergeGachaKind(hasCharacter, hasWeapon);
+    }
     default: {
       const _exhaustive: never = game;
       return _exhaustive;
@@ -244,6 +252,9 @@ const FEATURED_PATTERNS: Record<GameId, FeaturedPattern[]> = {
   silverpalace: [
     { regex: /限定5星(角色|动机)\s*((?:「[^」]+」[、，,\s]*)+)/g, characterWords: ["角色"] },
   ],
+  azurpromilia: [
+    { regex: /限定五星(角色|灵子)\s*((?:「[^」]+」[、，,\s]*)+)/g, characterWords: ["角色"] },
+  ],
 };
 
 const WEAPON_NOUN: Record<GameId, string> = {
@@ -254,6 +265,7 @@ const WEAPON_NOUN: Record<GameId, string> = {
   endfield: "武器",
   snowbreak: "武器",
   silverpalace: "动机",
+  azurpromilia: "灵子",
 };
 
 function normalizeForFeatured(input: string): string {

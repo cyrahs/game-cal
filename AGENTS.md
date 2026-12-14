@@ -42,10 +42,10 @@ Implemented in `apps/api/src/index.ts`:
 - `GET /api/health`
 - `GET /api/games`
 - `GET /api/summary` (all games' events + version + updatedAtMs in one response; per-game failures are marked `ok: false`; the web app's hooks fetch this single endpoint)
-- `GET /api/events?game=genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`
-- `GET /api/events/:game` (`genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`)
-- `GET /api/version?game=genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`
-- `GET /api/version/:game` (`genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`; `genshin`/`starrail`/`ww`/`zzz`/`snowbreak` return non-null data)
+- `GET /api/events?game=genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace|azurpromilia`
+- `GET /api/events/:game` (`genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace|azurpromilia`)
+- `GET /api/version?game=genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace|azurpromilia`
+- `GET /api/version/:game` (`genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace|azurpromilia`; `genshin`/`starrail`/`ww`/`zzz`/`snowbreak` return non-null data)
 - `GET /api/upstream/zzz/snapshot` (fixed-target relay for one complete official ZZZ raw snapshot)
 - `GET /api/sync/:uuid` (always `501` in Node API; supported in Worker + D1 binding)
 - `PUT /api/sync/:uuid` (always `501` in Node API; supported in Worker + D1 binding)
@@ -97,6 +97,7 @@ Backend (`apps/api`):
   - `apps/api/src/games/ww.ts`
   - `apps/api/src/games/zzz.ts`
   - `apps/api/src/games/silverpalace.ts` (白银之城: silverpalace.cn news JSON; windows from each notice's 「◇【开放时间】」 line, version window from the launch notice + the shared end of 「X.Y版本更新后」 activities)
+  - `apps/api/src/games/azurpromilia.ts` (蓝色星原; official site notices via `azurpromiliaSource.ts`)
   - Livestream (前瞻) redemption codes and announced stream times (`is_livestream` events) for Genshin / Star Rail / ZZZ (米游社) + Wuthering Waves (库街区), merged in `fetchEventsForGame()`: `apps/api/src/games/livestreamCodes.ts`
 - Shared utilities:
   - Fetch with timeout + UA: `apps/api/src/lib/fetch.ts`
