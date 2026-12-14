@@ -397,7 +397,7 @@ export default function Shell() {
             aria-label="游戏"
             className={clsx(
               "order-3 w-full md:order-none md:w-auto",
-              "flex items-center justify-between md:justify-start gap-0.5 md:gap-1.5 p-1 md:p-[5px]",
+              "flex items-center justify-between md:justify-start gap-1 md:gap-1.5 p-1 md:p-[5px]",
               "rounded-2xl border border-[color:var(--line)] bg-[color:var(--card)]"
             )}
           >
