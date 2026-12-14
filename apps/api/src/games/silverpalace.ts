@@ -2,7 +2,8 @@ import { fetchJson } from "../lib/fetch.js";
 import { unixSecondsToIsoWithSourceOffset } from "../lib/time.js";
 import type { RuntimeEnv } from "../lib/runtimeEnv.js";
 import type { CalendarEvent, GameVersionInfo } from "../types.js";
-import { classifyGachaEvent, isGachaEventTitle } from "./gacha.js";
+import { classifyGachaEvent, extractGachaFeatured, isGachaEventTitle } from "./gacha.js";
+import { SILVERPALACE_CALENDARS, type SilverPalaceCalendar } from "./silverpalaceCalendar.js";
 
 // 白银之城 (Silver Palace, Happy Elements). The CN official site serves its news
 // feed as JSON: a list (title, desc, category, show_time) plus one detail call per
@@ -312,8 +313,74 @@ export function pickSilverPalaceVersion(
   return [...windows].sort((a, b) => b.endSeconds - a.endSeconds)[0] ?? null;
 }
 
+// 「「短途旅行指南」活动说明」, 「血色圣像，枝头的玫瑰」限时剧目开场 -> bare activity name.
+function activityKey(title: string): string {
+  return title
+    .replace(/限时(?:剧目|独白)(?:开场|开启)?|活动说明|说明|活动|开启|开场/g, "")
+    .replace(/[「」『』“”"，,、·・•\s]/g, "");
+}
+
+function rangesOverlap(a: CalendarEvent, startMs: number, endMs: number): boolean {
+  const aStart = Date.parse(a.start_time);
+  const aEnd = a.end_time ? Date.parse(a.end_time) : Number.POSITIVE_INFINITY;
+  return aStart < endMs && startMs < aEnd;
+}
+
+/**
+ * Events transcribed from the 版本日历 image. An official notice that covers the
+ * same activity (same name, or a banner featuring the same character in an
+ * overlapping window) replaces the transcribed entry.
+ */
+export function buildSilverPalaceCalendarEvents(
+  official: CalendarEvent[],
+  calendars: SilverPalaceCalendar[] = SILVERPALACE_CALENDARS
+): CalendarEvent[] {
+  const officialKeys = official.map((event) => activityKey(event.title)).filter(Boolean);
+  const out: CalendarEvent[] = [];
+  for (const calendar of calendars) {
+    for (const entry of calendar.entries) {
+      const startMs = Date.parse(entry.start);
+      const endMs = Date.parse(entry.end);
+      const key = activityKey(entry.title);
+      const sameName = officialKeys.some((k) => k === key || (k.length >= 3 && key.includes(k)) || (key.length >= 3 && k.includes(key)));
+      if (sameName) continue;
+      if (entry.gacha) {
+        const names = entry.gacha.featured.characters;
+        const covered = official.some((event) => {
+          if (!event.is_gacha || !rangesOverlap(event, startMs, endMs)) return false;
+          const featured = event.gacha_featured ?? extractGachaFeatured("silverpalace", event.title, event.content);
+          return names.some((name) => featured.characters.includes(name));
+        });
+        if (covered) continue;
+      }
+
+      const note = [
+        `<p>来源：官方「版本日历」图片（${calendar.version}版本「${calendar.name}」）。</p>`,
+        "<p>日历只标注日期，具体时刻按版本更新 / 每日 04:00 刷新推定",
+        entry.estimatedEnd ? "，结束时间按日历条长度估算" : "",
+        "，以游戏内为准。</p>",
+      ].join("");
+      out.push({
+        id: `silverpalace:calendar:${entry.key}`,
+        title: entry.title,
+        start_time: entry.start,
+        end_time: entry.end,
+        is_gacha: Boolean(entry.gacha),
+        gacha_kind: entry.gacha?.kind,
+        gacha_featured: entry.gacha?.featured,
+        content: note,
+        linkUrl: `https://www.silverpalace.cn/zh-cn/newsDetail?id=${calendar.noticeId}`,
+      });
+    }
+  }
+  return out;
+}
+
 /** Turns fetched notices into calendar events. */
-export function buildSilverPalaceEvents(notices: SilverPalaceNotice[]): CalendarEvent[] {
+export function buildSilverPalaceEvents(
+  notices: SilverPalaceNotice[],
+  calendars: SilverPalaceCalendar[] = SILVERPALACE_CALENDARS
+): CalendarEvent[] {
   const versions = buildSilverPalaceVersionWindows(notices);
   const launch = findLaunchSeconds(notices);
   const out: CalendarEvent[] = [];
@@ -370,6 +437,7 @@ export function buildSilverPalaceEvents(notices: SilverPalaceNotice[]): Calendar
     out.push(event);
   }
 
+  out.push(...buildSilverPalaceCalendarEvents(out, calendars));
   return out.sort(
     (a, b) =>
       Date.parse(a.start_time) - Date.parse(b.start_time) ||
@@ -383,9 +451,11 @@ export function buildSilverPalaceVersionInfo(
 ): GameVersionInfo | null {
   const picked = pickSilverPalaceVersion(buildSilverPalaceVersionWindows(notices), Math.trunc(nowMs / 1000));
   if (!picked) return null;
+  const name = SILVERPALACE_CALENDARS.find((calendar) => calendar.version === picked.version)?.name;
   return {
     game: "silverpalace",
     version: picked.version,
+    ...(name ? { title: `${picked.version}版本「${name}」` } : {}),
     start_time: isoFromSeconds(picked.startSeconds),
     end_time: isoFromSeconds(picked.endSeconds),
   };

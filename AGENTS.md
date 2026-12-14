@@ -98,6 +98,7 @@ Backend (`apps/api`):
   - `apps/api/src/games/ww.ts`
   - `apps/api/src/games/zzz.ts`
   - `apps/api/src/games/silverpalace.ts` (白银之城: silverpalace.cn news JSON; windows from each notice's 「◇【开放时间】」 line, version window from the launch notice + the shared end of 「X.Y版本更新后」 activities)
+  - `apps/api/src/games/silverpalaceCalendar.ts` (白银之城 activities that only appear on the official 「版本日历」 image, transcribed per version; an official text notice for the same activity replaces the entry. Transcribe each new version's calendar here.)
   - `apps/api/src/games/azurpromilia.ts` (蓝色星原; official site notices via `azurpromiliaSource.ts`)
   - Livestream (前瞻) redemption codes and announced stream times (`is_livestream` events) for Genshin / Star Rail / ZZZ (米游社) + Wuthering Waves (库街区), merged in `fetchEventsForGame()`: `apps/api/src/games/livestreamCodes.ts`
 - Shared utilities:
