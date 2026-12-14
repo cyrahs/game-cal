@@ -7,6 +7,7 @@ import wwIcon from "../assets/wutheringwave.webp";
 import snowbreakIcon from "../assets/snowbreak.webp";
 import endfieldIcon from "../assets/endfield.webp";
 import silverpalaceIcon from "../assets/silverpalace.webp";
+import azurpromiliaIcon from "../assets/azurpromilia.webp";
 
 export type GameRegistryEntry = {
   id: GameId;
@@ -27,6 +28,7 @@ export const GAME_REGISTRY: readonly GameRegistryEntry[] = [
   { id: "snowbreak", name: "尘白禁区", shortName: "尘白", icon: snowbreakIcon, route: "/snowbreak", dataSource: "西山居公告 API" },
   { id: "endfield", name: "明日方舟：终末地", shortName: "终末地", icon: endfieldIcon, route: "/endfield", dataSource: "鹰角公告 API" },
   { id: "silverpalace", name: "白银之城", shortName: "白银之城", icon: silverpalaceIcon, route: "/silverpalace", dataSource: "乐元素官网公告 API" },
+  { id: "azurpromilia", name: "蓝色星原：旅谣", shortName: "蓝原", icon: azurpromiliaIcon, route: "/azurpromilia", dataSource: "蛮啾官网公告" },
 ];
 
 export const ALL_GAME_IDS: GameId[] = GAME_REGISTRY.map((g) => g.id);

@@ -5,7 +5,8 @@ export type GameId =
   | "zzz"
   | "snowbreak"
   | "endfield"
-  | "silverpalace";
+  | "silverpalace"
+  | "azurpromilia";
 
 export type GachaKind = "character" | "weapon" | "mixed" | "other";
 

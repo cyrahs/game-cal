@@ -24,6 +24,7 @@ const ALL_GAME_IDS: GameId[] = [
   "snowbreak",
   "endfield",
   "silverpalace",
+  "azurpromilia",
 ];
 const ALL_GAME_ID_SET = new Set<GameId>(ALL_GAME_IDS);
 const MAX_MONTHLY_CARD_DAYS = 3650;
