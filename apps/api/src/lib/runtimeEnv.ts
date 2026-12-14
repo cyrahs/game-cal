@@ -11,6 +11,8 @@ export interface RuntimeEnv {
   ZZZ_ACTIVITY_API_URL?: string;
   ZZZ_CONTENT_API_URL?: string;
   SNOWBREAK_ANNOUNCE_API_URL?: string;
+  // 白银之城 official site news API base (…/server/index.php).
+  SILVERPALACE_API_BASE_URL?: string;
   WW_NOTICE_API_URL?: string;
 
   // Livestream ("前瞻") redemption code sources (optional overrides).

@@ -156,6 +156,7 @@ const EVENT_DETAIL_VARIANT_BY_GAME: Record<GameId, EventDetailVariant> = {
   ww: "titleBanner",
   snowbreak: "none",
   endfield: "none",
+  silverpalace: "none",
 };
 
 function RedeemCodeList(props: { codes: string[] }) {

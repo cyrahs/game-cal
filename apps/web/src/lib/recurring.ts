@@ -26,6 +26,7 @@ const GAME_DAILY_RESET_CONFIG_BY_GAME: Record<GameId, GameDailyResetConfig> = {
   ww: { tzOffsetMinutes: 8 * 60, resetOffsetMinutes: 4 * 60 },
   snowbreak: { tzOffsetMinutes: 8 * 60, resetOffsetMinutes: 4 * 60 },
   endfield: { tzOffsetMinutes: 8 * 60, resetOffsetMinutes: 4 * 60 },
+  silverpalace: { tzOffsetMinutes: 8 * 60, resetOffsetMinutes: 4 * 60 },
 };
 
 export function getRecurringTzOffsetMinutes(gameId: GameId): number {

@@ -28,6 +28,14 @@ import {
 } from "./zzz.js";
 import { fetchEventsForGame } from "./index.js";
 import {
+  buildSilverPalaceEvents,
+  buildSilverPalaceVersionInfo,
+  buildSilverPalaceVersionWindows,
+  parseSilverPalaceDateTime,
+  parseSilverPalaceWindowText,
+  type SilverPalaceNotice,
+} from "./silverpalace.js";
+import {
   eventCacheTtlMs,
   extractLivestreamStart,
   extractRedeemCodeExpiry,
@@ -1829,4 +1837,160 @@ test("Banner labels fall back to the notice title when nothing is featured", () 
     null
   );
   assert.equal(featuredTitle("snowbreak", "「竹影」共鸣开启", "<p>限定角色「芬妮」</p>").label, null);
+});
+
+// 白银之城 1.0 launch notices (silverpalace.cn news feed, 2026-12-14), trimmed.
+const silverPalaceNotices: SilverPalaceNotice[] = [
+  {
+    id: "28",
+    title: "《白银之城》公测常见问题",
+    desc: "《白银之城》现已开启PC、iOS、安卓预下载，并将于2026年12月14日11:00正式开服。",
+    category: "announcements",
+    show_time: 1796954400,
+  },
+  {
+    id: "33",
+    title: "「蝼蚁的复仇」限时剧目开场",
+    category: "events",
+    show_time: 1797213600,
+    banner_img: "https://example.invalid/33.png",
+    content: [
+      "<p>限定5星角色「灰姑娘」限时登场！「蝼蚁的复仇」开放期间，指定4星角色的获取概率同步提升。</p>",
+      "<h1>◇【开放时间】</h1>",
+      "<p>◆ 服务器开放后 ~ 2027年1月4日 11:59:59（服务器时间）</p>",
+      "<h1>◇【概率提升角色】</h1>",
+      "<p>◆ 限定5星角色「灰姑娘」，4星角色「边沁」「尔阁」「法索」</p>",
+    ].join("\n"),
+  },
+  {
+    id: "35",
+    title: "「她心、炉芯」限时独白开场",
+    category: "events",
+    show_time: 1797213600,
+    content: [
+      "<p>限定5星动机「石中流火之谜」限时登场！「她心、炉芯」开放期间，指定4星动机的获取概率同步提升。</p>",
+      "<h1>◇【开放时间】</h1>",
+      "<p>◆ 服务器开放后 ~ 2027年1月4日 11:59:59（服务器时间）</p>",
+      "<h1>◇【概率提升动机】</h1>",
+      "<p>◆ 限定5星动机「石中流火之谜」，4星动机「办公室之谜」「假真心之谜」「心跳率之谜」</p>",
+    ].join("\n"),
+  },
+  {
+    id: "36",
+    title: "「拾星入夜」活动说明",
+    category: "events",
+    show_time: 1797048000,
+    content: "<h1>◇【活动时间】</h1>\n<p>◆ 1.0版本更新后 ~ 2027年1月25日5:59:59（UTC+8）</p>",
+  },
+  {
+    id: "32",
+    title: "特惠礼包上新一览",
+    category: "events",
+    show_time: 1796979600,
+    content: "<h1>◇【上架时间】</h1>\n<p>◆ 1.0版本更新后 ~ 2027年1月25日 05:59:59（UTC+8）</p>",
+  },
+  {
+    id: "34",
+    title: "「侦探行令」说明",
+    category: "events",
+    show_time: 1796961600,
+    content: "<h1>◇【开启时间】</h1>\n<p>◆ 1.0版本更新后 ~ 2027/2/17 3:59:59(服务器时间)</p>",
+  },
+  {
+    id: "26",
+    title: "版本日历",
+    category: "events",
+    show_time: 1797046200,
+    content: "<p>以下为版本日历，请各位侦探查收。</p><img src=\"https://example.invalid/cal.png\">",
+  },
+];
+
+test("Silver Palace: banners and activities take their windows from the notice body", () => {
+  const events = buildSilverPalaceEvents(silverPalaceNotices);
+  assert.deepEqual(
+    events.map((event) => ({
+      id: event.id,
+      title: event.title,
+      start_time: event.start_time,
+      end_time: event.end_time,
+      is_gacha: event.is_gacha,
+      gacha_kind: event.gacha_kind,
+    })),
+    [
+      {
+        id: "silverpalace:33",
+        title: "「蝼蚁的复仇」限时剧目开场",
+        start_time: "2026-12-14T11:00:00+08:00",
+        end_time: "2027-01-04T11:59:59+08:00",
+        is_gacha: true,
+        gacha_kind: "character",
+      },
+      {
+        id: "silverpalace:35",
+        title: "「她心、炉芯」限时独白开场",
+        start_time: "2026-12-14T11:00:00+08:00",
+        end_time: "2027-01-04T11:59:59+08:00",
+        is_gacha: true,
+        gacha_kind: "weapon",
+      },
+      {
+        id: "silverpalace:36",
+        title: "「拾星入夜」活动说明",
+        start_time: "2026-12-14T11:00:00+08:00",
+        end_time: "2027-01-25T05:59:59+08:00",
+        is_gacha: false,
+        gacha_kind: undefined,
+      },
+    ].sort((a, b) => a.title.localeCompare(b.title, "zh-Hans-CN"))
+  );
+});
+
+test("Silver Palace: the version runs from launch to the shared end of its 版本更新后 activities", () => {
+  assert.deepEqual(buildSilverPalaceVersionInfo(silverPalaceNotices, Date.parse("2026-12-20T00:00:00+08:00")), {
+    game: "silverpalace",
+    version: "1.0",
+    start_time: "2026-12-14T11:00:00+08:00",
+    end_time: "2027-01-25T06:00:00+08:00",
+  });
+});
+
+test("Silver Palace: a version maintenance notice sets both version boundaries", () => {
+  const notices: SilverPalaceNotice[] = [
+    ...silverPalaceNotices,
+    {
+      id: "50",
+      title: "1.1版本更新维护公告",
+      category: "announcements",
+      show_time: 1800000000,
+      content: "<p>◇【维护时间】</p><p>◆ 2027年1月25日 06:00 ~ 12:00（UTC+8）</p>",
+    },
+  ];
+  const windows = buildSilverPalaceVersionWindows(notices).map((w) => ({
+    version: w.version,
+    start: new Date(w.startSeconds * 1000).toISOString(),
+    end: new Date(w.endSeconds * 1000).toISOString(),
+  }));
+  assert.deepEqual(windows, [{ version: "1.0", start: "2026-12-14T03:00:00.000Z", end: "2027-01-24T22:00:00.000Z" }]);
+});
+
+test("Silver Palace: window lines with relative ends and other date styles", () => {
+  assert.deepEqual(parseSilverPalaceWindowText("◆ 1.1版本更新后 ~ 1.1版本结束"), {
+    start: { kind: "version", version: "1.1" },
+    end: { kind: "relative", text: "1.1版本结束" },
+  });
+  assert.equal(parseSilverPalaceDateTime("2027/2/17 3:59:59(服务器时间)"), Date.parse("2027-02-17T03:59:59+08:00") / 1000);
+  assert.equal(parseSilverPalaceWindowText("◆ 不同地区的具体时间请以游戏内显示为准。"), null);
+});
+
+test("Silver Palace banner labels use the limited 5-star character or 动机", () => {
+  const character = silverPalaceNotices.find((n) => n.id === "33")!;
+  const motive = silverPalaceNotices.find((n) => n.id === "35")!;
+  assert.equal(
+    formatGachaFeaturedTitle("silverpalace", extractGachaFeatured("silverpalace", character.title!, character.content)),
+    "灰姑娘"
+  );
+  assert.equal(
+    formatGachaFeaturedTitle("silverpalace", extractGachaFeatured("silverpalace", motive.title!, motive.content)),
+    "动机：石中流火之谜"
+  );
 });

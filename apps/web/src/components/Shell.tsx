@@ -407,7 +407,7 @@ export default function Shell() {
               title="首页"
               className={({ isActive }) =>
                 clsx(
-                  "inline-flex shrink-0 w-11 h-11 md:w-[42px] md:h-[42px] items-center justify-center rounded-xl transition",
+                  "inline-flex min-w-0 flex-1 max-w-11 aspect-square md:flex-none md:shrink-0 md:w-[42px] md:h-[42px] items-center justify-center rounded-xl transition",
                   "focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)]",
                   isActive
                     ? "bg-[color:var(--ink)] text-[color:var(--bg0)]"
@@ -442,14 +442,14 @@ export default function Shell() {
                 title={g.name}
                 className={({ isActive }) =>
                   clsx(
-                    "relative inline-flex shrink-0 w-11 h-11 md:w-[42px] md:h-[42px] items-center justify-center rounded-xl border-2 transition",
+                    "relative inline-flex min-w-0 flex-1 max-w-11 aspect-square md:flex-none md:shrink-0 md:w-[42px] md:h-[42px] items-center justify-center rounded-xl border-2 transition",
                     "focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)]",
                     isActive ? "border-[color:var(--ink)]" : "border-transparent hover:border-[color:var(--line)]"
                   )
                 }
                 end
               >
-                <span className="relative inline-flex w-[34px] h-[34px] md:w-8 md:h-8">
+                <span className="relative inline-flex w-full max-w-[34px] aspect-square md:w-8 md:h-8">
                   <img
                     src={g.icon}
                     alt={g.name}
