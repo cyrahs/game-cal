@@ -13,7 +13,7 @@ import type { GachaFeatured } from "../types.js";
 
 export type SilverPalaceCalendarEntry = {
   // Stable slug, used in the event id.
-  key: string;
+  slug: string;
   title: string;
   start: string;
   end: string;
@@ -37,46 +37,46 @@ export const SILVERPALACE_CALENDARS: SilverPalaceCalendar[] = [
     noticeId: "26",
     entries: [
       {
-        key: "1.0-opening-checkin",
+        slug: "1.0-opening-checkin",
         title: "开幕签到",
         start: "2026-12-14T11:00:00+08:00",
         end: "2027-01-25T06:00:00+08:00",
         estimatedEnd: true,
       },
       {
-        key: "1.0-short-trip-guide",
+        slug: "1.0-short-trip-guide",
         title: "短途旅行指南",
         start: "2026-12-31T04:00:00+08:00",
         end: "2027-01-14T04:00:00+08:00",
         estimatedEnd: true,
       },
       {
-        key: "1.0-daily-funding",
+        slug: "1.0-daily-funding",
         title: "日常筹措",
         start: "2027-01-17T04:00:00+08:00",
         end: "2027-01-25T06:00:00+08:00",
         estimatedEnd: true,
       },
       {
-        key: "1.0-brainstorm-1",
+        slug: "1.0-brainstorm-1",
         title: "头脑风暴·第一期",
         start: "2026-12-14T11:00:00+08:00",
         end: "2027-01-11T04:00:00+08:00",
       },
       {
-        key: "1.0-brainstorm-2",
+        slug: "1.0-brainstorm-2",
         title: "头脑风暴·第二期",
         start: "2027-01-11T04:00:00+08:00",
         end: "2027-01-25T06:00:00+08:00",
       },
       {
-        key: "1.1-brainstorm-cognitive-sweep",
+        slug: "1.1-brainstorm-cognitive-sweep",
         title: "头脑风暴·认知清扫",
         start: "2027-01-25T06:00:00+08:00",
         end: "2027-02-08T04:00:00+08:00",
       },
       {
-        key: "1.0-gacha-red-rose",
+        slug: "1.0-gacha-red-rose",
         title: "「血色圣像·枝头的玫瑰」限时剧目",
         start: "2027-01-04T12:00:00+08:00",
         end: "2027-01-25T06:00:00+08:00",
