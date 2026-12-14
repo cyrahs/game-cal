@@ -361,7 +361,7 @@ export function buildSilverPalaceCalendarEvents(
         "，以游戏内为准。</p>",
       ].join("");
       out.push({
-        id: `silverpalace:calendar:${entry.key}`,
+        id: `silverpalace:calendar:${entry.slug}`,
         title: entry.title,
         start_time: entry.start,
         end_time: entry.end,

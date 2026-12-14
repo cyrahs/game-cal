@@ -2003,10 +2003,10 @@ const silverPalaceTestCalendar: SilverPalaceCalendar = {
   name: "焚尽灰姑娘",
   noticeId: "26",
   entries: [
-    { key: "checkin", title: "开幕签到", start: "2026-12-14T11:00:00+08:00", end: "2027-01-25T06:00:00+08:00" },
-    { key: "trip", title: "短途旅行指南", start: "2026-12-31T04:00:00+08:00", end: "2027-01-14T04:00:00+08:00", estimatedEnd: true },
+    { slug: "checkin", title: "开幕签到", start: "2026-12-14T11:00:00+08:00", end: "2027-01-25T06:00:00+08:00" },
+    { slug: "trip", title: "短途旅行指南", start: "2026-12-31T04:00:00+08:00", end: "2027-01-14T04:00:00+08:00", estimatedEnd: true },
     {
-      key: "rose",
+      slug: "rose",
       title: "「血色圣像·枝头的玫瑰」限时剧目",
       start: "2027-01-04T12:00:00+08:00",
       end: "2027-01-25T06:00:00+08:00",
