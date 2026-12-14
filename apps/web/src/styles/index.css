@@ -45,6 +45,8 @@
   --game-snowbreak-ink: #245c99;
   --game-endfield: #afc258;
   --game-endfield-ink: #52650c;
+  --game-silverpalace: #e58a9a;
+  --game-silverpalace-ink: #a3304a;
 }
 
 html.dark {
@@ -83,6 +85,7 @@ html.dark {
   --game-ww-ink: #7fd6c4;
   --game-snowbreak-ink: #9cc4ee;
   --game-endfield-ink: #c6d77f;
+  --game-silverpalace-ink: #f2a7b4;
 }
 
 html,

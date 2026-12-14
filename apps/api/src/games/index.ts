@@ -6,6 +6,7 @@ import { fetchWwCurrentVersion, fetchWwEvents } from "./ww.js";
 import { fetchZzzCurrentVersion, fetchZzzEvents } from "./zzz.js";
 import { fetchEndfieldCurrentVersion, fetchEndfieldEvents } from "./endfield.js";
 import { fetchSnowbreakCurrentVersion, fetchSnowbreakEvents } from "./snowbreak.js";
+import { fetchSilverPalaceCurrentVersion, fetchSilverPalaceEvents } from "./silverpalace.js";
 import { fetchLivestreamCodeEvents } from "./livestreamCodes.js";
 
 export const GAMES: Array<{ id: GameId; name: string }> = [
@@ -15,6 +16,7 @@ export const GAMES: Array<{ id: GameId; name: string }> = [
   { id: "zzz", name: "绝区零" },
   { id: "snowbreak", name: "尘白禁区" },
   { id: "endfield", name: "明日方舟：终末地" },
+  { id: "silverpalace", name: "白银之城" },
 ];
 
 /**
@@ -50,6 +52,8 @@ async function fetchNoticeEventsForGame(
       return await fetchSnowbreakEvents(env);
     case "endfield":
       return await fetchEndfieldEvents(env);
+    case "silverpalace":
+      return await fetchSilverPalaceEvents(env);
     default: {
       const _exhaustive: never = game;
       return _exhaustive;
@@ -74,6 +78,8 @@ export async function fetchCurrentVersionForGame(
       return await fetchSnowbreakCurrentVersion(env);
     case "endfield":
       return await fetchEndfieldCurrentVersion(env);
+    case "silverpalace":
+      return await fetchSilverPalaceCurrentVersion(env);
     default: {
       const _exhaustive: never = game;
       return _exhaustive;

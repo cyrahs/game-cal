@@ -23,6 +23,7 @@ const ALL_GAME_IDS: GameId[] = [
   "ww",
   "snowbreak",
   "endfield",
+  "silverpalace",
 ];
 const ALL_GAME_ID_SET = new Set<GameId>(ALL_GAME_IDS);
 const MAX_MONTHLY_CARD_DAYS = 3650;
@@ -506,6 +507,14 @@ export function coercePrefs(input: unknown): PrefsState {
   let visibleSet: Set<GameId>;
   if (visibleInputSet && visibleInputSet.size > 0) {
     visibleSet = visibleInputSet;
+    // Games added to the site after these prefs were saved are missing from the
+    // stored order; show them instead of leaving them hidden by default.
+    if (Array.isArray(obj.gameOrderIds) && obj.gameOrderIds.length > 0) {
+      const storedOrder = new Set<unknown>(obj.gameOrderIds);
+      for (const gameId of ALL_GAME_IDS) {
+        if (!storedOrder.has(gameId) && !hiddenSet.has(gameId)) visibleSet.add(gameId);
+      }
+    }
   } else if (hiddenSet.size > 0) {
     visibleSet = new Set(gameOrderIds.filter((id) => !hiddenSet.has(id)));
   } else {

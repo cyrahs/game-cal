@@ -12,6 +12,7 @@
 - 鸣潮
 - 尘白禁区
 - 明日方舟：终末地
+- 白银之城
 
 本项目由 Codex 构建与维护。
 
@@ -164,10 +165,10 @@ pnpm --filter @game-cal/api start
 - `GET /api/health`
 - `GET /api/games`
 - `GET /api/summary`（一次返回全部游戏的 events + version + 更新时间；单个游戏拉取失败时以 `ok: false` 逐游戏标记，前端首页/导航使用该端点）
-- `GET /api/events?game=genshin|starrail|ww|zzz|snowbreak|endfield`
-- `GET /api/events/:game`（`genshin|starrail|ww|zzz|snowbreak|endfield`）
-- `GET /api/version?game=genshin|starrail|ww|zzz|snowbreak|endfield`
-- `GET /api/version/:game`（`genshin|starrail|ww|zzz|snowbreak|endfield`；当前原神 / 星铁 / 鸣潮 / 绝区零 / 尘白禁区 / 终末地返回版本数据，其它游戏返回 `null`）
+- `GET /api/events?game=genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`
+- `GET /api/events/:game`（`genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`）
+- `GET /api/version?game=genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`
+- `GET /api/version/:game`（`genshin|starrail|ww|zzz|snowbreak|endfield|silverpalace`；当前原神 / 星铁 / 鸣潮 / 绝区零 / 尘白禁区 / 终末地 / 白银之城返回版本数据，其它游戏返回 `null`）
 - `GET /api/upstream/zzz/snapshot`（固定目标的绝区零官方原始快照 relay；Node API 与 Worker 均不接受任意目标 URL）
 - `GET /api/sync/:uuid`（仅 Worker + D1；Node 返回 `501`；需 `x-gc-password`）
 - `PUT /api/sync/:uuid`（仅 Worker + D1；Node 返回 `501`；需 `x-gc-password`）

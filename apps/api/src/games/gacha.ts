@@ -63,6 +63,9 @@ export function isGachaEventTitle(game: GameId, title: string): boolean {
       return normalized.includes("共鸣开启");
     case "zzz":
       return normalized.includes("限时频段") || normalized.includes("独家频段");
+    case "silverpalace":
+      // 「蝼蚁的复仇」限时剧目开场 (characters), 「她心、炉芯」限时独白开场 (动机, the weapon slot).
+      return /限时(?:剧目|独白)/.test(normalized);
     default: {
       const _exhaustive: never = game;
       return _exhaustive;
@@ -194,6 +197,13 @@ export function classifyGachaEvent(game: GameId, title: string, content?: string
       if (normalizedTitle.includes("限时频段")) return "mixed";
       return "other";
     }
+    case "silverpalace": {
+      const hasCharacter = /(?:剧目|5星角色)/.test(normalizedTitle) || (/限时剧目/.test(normalizedText) && /5星角色/.test(normalizedText));
+      const hasWeapon = /(?:独白|5星动机)/.test(normalizedTitle) || (/限时独白/.test(normalizedText) && /5星动机/.test(normalizedText));
+      if (hasCharacter && !hasWeapon) return "character";
+      if (hasWeapon && !hasCharacter) return "weapon";
+      return mergeGachaKind(hasCharacter, hasWeapon);
+    }
     default: {
       const _exhaustive: never = game;
       return _exhaustive;
@@ -231,6 +241,9 @@ const FEATURED_PATTERNS: Record<GameId, FeaturedPattern[]> = {
   ],
   // No banner announcement sample is available for Snowbreak yet; it keeps the notice title.
   snowbreak: [],
+  silverpalace: [
+    { regex: /限定5星(角色|动机)\s*((?:「[^」]+」[、，,\s]*)+)/g, characterWords: ["角色"] },
+  ],
 };
 
 const WEAPON_NOUN: Record<GameId, string> = {
@@ -240,6 +253,7 @@ const WEAPON_NOUN: Record<GameId, string> = {
   ww: "武器",
   endfield: "武器",
   snowbreak: "武器",
+  silverpalace: "动机",
 };
 
 function normalizeForFeatured(input: string): string {
