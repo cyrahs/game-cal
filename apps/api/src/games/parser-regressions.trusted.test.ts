@@ -28,6 +28,7 @@ import {
 } from "./zzz.js";
 import { fetchEventsForGame } from "./index.js";
 import {
+  buildSilverPalaceCalendarEvents,
   buildSilverPalaceEvents,
   buildSilverPalaceVersionInfo,
   buildSilverPalaceVersionWindows,
@@ -35,6 +36,7 @@ import {
   parseSilverPalaceWindowText,
   type SilverPalaceNotice,
 } from "./silverpalace.js";
+import type { SilverPalaceCalendar } from "./silverpalaceCalendar.js";
 import {
   eventCacheTtlMs,
   extractLivestreamStart,
@@ -1906,7 +1908,7 @@ const silverPalaceNotices: SilverPalaceNotice[] = [
 ];
 
 test("Silver Palace: banners and activities take their windows from the notice body", () => {
-  const events = buildSilverPalaceEvents(silverPalaceNotices);
+  const events = buildSilverPalaceEvents(silverPalaceNotices, []);
   assert.deepEqual(
     events.map((event) => ({
       id: event.id,
@@ -1951,6 +1953,7 @@ test("Silver Palace: the version runs from launch to the shared end of its 版�
     version: "1.0",
     start_time: "2026-12-14T11:00:00+08:00",
     end_time: "2027-01-25T06:00:00+08:00",
+    title: "1.0版本「焚尽灰姑娘」",
   });
 });
 
@@ -1993,4 +1996,68 @@ test("Silver Palace banner labels use the limited 5-star character or 动机", (
     formatGachaFeaturedTitle("silverpalace", extractGachaFeatured("silverpalace", motive.title!, motive.content)),
     "动机：石中流火之谜"
   );
+});
+
+const silverPalaceTestCalendar: SilverPalaceCalendar = {
+  version: "1.0",
+  name: "焚尽灰姑娘",
+  noticeId: "26",
+  entries: [
+    { slug: "checkin", title: "开幕签到", start: "2026-12-14T11:00:00+08:00", end: "2027-01-25T06:00:00+08:00" },
+    { slug: "trip", title: "短途旅行指南", start: "2026-12-31T04:00:00+08:00", end: "2027-01-14T04:00:00+08:00", estimatedEnd: true },
+    {
+      slug: "rose",
+      title: "「血色圣像·枝头的玫瑰」限时剧目",
+      start: "2027-01-04T12:00:00+08:00",
+      end: "2027-01-25T06:00:00+08:00",
+      gacha: { kind: "character", featured: { characters: ["红蔷薇"], weapons: [] } },
+    },
+  ],
+};
+
+test("Silver Palace: activities only on the 版本日历 image come from the transcribed calendar", () => {
+  const events = buildSilverPalaceEvents(silverPalaceNotices, [silverPalaceTestCalendar]);
+  const calendarEvents = events.filter((event) => String(event.id).startsWith("silverpalace:calendar:"));
+  assert.deepEqual(
+    calendarEvents.map((event) => [event.title, event.start_time, event.end_time, event.is_gacha]),
+    [
+      ["开幕签到", "2026-12-14T11:00:00+08:00", "2027-01-25T06:00:00+08:00", false],
+      ["短途旅行指南", "2026-12-31T04:00:00+08:00", "2027-01-14T04:00:00+08:00", false],
+      ["「血色圣像·枝头的玫瑰」限时剧目", "2027-01-04T12:00:00+08:00", "2027-01-25T06:00:00+08:00", true],
+    ]
+  );
+  const rose = calendarEvents.find((event) => event.title.includes("血色圣像"))!;
+  assert.deepEqual(rose.gacha_featured, { characters: ["红蔷薇"], weapons: [] });
+  assert.match(calendarEvents.find((event) => event.title === "短途旅行指南")!.content ?? "", /估算/);
+});
+
+test("Silver Palace: an official notice replaces its transcribed calendar entry", () => {
+  const official = buildSilverPalaceEvents(
+    [
+      ...silverPalaceNotices,
+      {
+        id: "40",
+        title: "「短途旅行指南」活动说明",
+        category: "events",
+        show_time: 1798600000,
+        content: "<h1>◇【活动时间】</h1>\n<p>◆ 2026年12月31日 10:00 ~ 2027年1月15日 03:59:59（服务器时间）</p>",
+      },
+      {
+        id: "41",
+        title: "「血色圣像，枝头的玫瑰」限时剧目开场",
+        category: "events",
+        show_time: 1798950000,
+        content:
+          "<p>限定5星角色「红蔷薇」限时登场！</p><h1>◇【开放时间】</h1><p>◆ 2027年1月4日 12:00:00 ~ 2027年1月25日 05:59:59（服务器时间）</p>",
+      },
+    ],
+    [silverPalaceTestCalendar]
+  );
+  const titles = official.map((event) => event.title);
+  assert.ok(titles.includes("「短途旅行指南」活动说明"));
+  assert.ok(!titles.includes("短途旅行指南"));
+  assert.ok(titles.includes("「血色圣像，枝头的玫瑰」限时剧目开场"));
+  assert.ok(!titles.includes("「血色圣像·枝头的玫瑰」限时剧目"));
+  assert.ok(titles.includes("开幕签到"));
+  assert.equal(buildSilverPalaceCalendarEvents([], []).length, 0);
 });
