@@ -244,6 +244,68 @@ test("Star Rail emits the title-scoped long-term window in the final event", asy
   }
 });
 
+// The 2026-11-11 Fate[UBW] notice dropped its time section and only says the warp
+// never closes (its only 活动时间 belongs to a trial); the list end is a placeholder
+// ten years out (2036-11-11).
+const fateOpenEndedContent = [
+  "<p>Fate[UBW] 联动跃迁包含以下内容：</p>",
+  "<h1>「魔石赤染流光」角色联动跃迁</h1>",
+  "<ul><li><p>「魔石赤染流光」角色联动跃迁期间，联动限定5星角色「远坂凛（智识•量子）」跃迁成功概率提升。</p></li></ul>",
+  "<h1>「万华骄芒」光锥联动跃迁</h1>",
+  "<ul><li><p>「万华骄芒」光锥联动跃迁期间，联动限定5星光锥「星火悄然闪耀（智识）」跃迁成功概率提升。</p></li></ul>",
+  "<p>※「Fate[UBW]联动跃迁」为长期开放，无关闭时间。</p>",
+  "<p>※以上内容若有变动，将提前另行通知。</p>",
+  "<h1>角色试用活动更新</h1>",
+  "<p>参与条件：开启「旅情事记」</p>",
+  "<p>活动时间：<t class=\"t_lc\">2026/07/24 12:00:00</t> 后更新</p>",
+  "<p>活动内容：新增角色「远坂凛（智识•量子）」体验关卡。</p>",
+].join("");
+
+test("Star Rail marks a warp notice that never closes as long-term instead of the 2036 list end", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    const item = {
+      ann_id: 1480,
+      title: "Fate[UBW] 联动跃迁说明",
+      start_time: "2026-11-11 07:00:00",
+      end_time: "2036-11-11 07:00:00",
+    };
+    const body = url.endsWith("/list")
+      ? { retcode: 0, message: "OK", data: { list: [{ type_id: 4, type_label: "公告", list: [item] }] } }
+      : { retcode: 0, message: "OK", data: { list: [{ ann_id: 1480, title: item.title, content: fateOpenEndedContent }] } };
+    return new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    const events = await fetchStarRailEvents({
+      STARRAIL_API_URL: "https://fixture.invalid/list",
+      STARRAIL_CONTENT_API_URL: "https://fixture.invalid/content",
+    });
+    assert.equal(events.length, 1);
+    assert.deepEqual(
+      {
+        start_time: events[0]!.start_time,
+        end_time: events[0]!.end_time,
+        end_time_kind: events[0]!.end_time_kind,
+        end_time_text: events[0]!.end_time_text,
+      },
+      {
+        start_time: "2026-11-11T07:00:00+08:00",
+        end_time: null,
+        end_time_kind: "relative",
+        end_time_text: "长期开放",
+      }
+    );
+    assert.equal(events[0]!.is_gacha, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Star Rail excludes external mini-program and web-service launches", () => {
   assert.equal(
     shouldIncludeStarRailAnnouncement(

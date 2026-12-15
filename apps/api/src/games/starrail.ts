@@ -586,6 +586,26 @@ export function extractStarRailTimeRangeFromContent(
     : undefined;
   if (titleLongTermRange) return titleLongTermRange;
 
+  // Notices that only say the titled warp never closes, with no date, e.g.
+  // ※「Fate[UBW]联动跃迁」为长期开放，无关闭时间。 Their list end is a placeholder
+  // about ten years out, so keep the list start and mark the end as long-term.
+  // Scoped to the title so a trial's 活动时间 elsewhere in the notice doesn't count.
+  const titleOpenEnded = titleSubject
+    ? text
+        .split("\n")
+        .map(normalizeSubjectForMatch)
+        .map((line) => {
+          const at = line.indexOf(titleSubject);
+          if (at < 0) return null;
+          const rest = line.slice(at + titleSubject.length, at + titleSubject.length + 24);
+          return /^为?(长期开放|永久开放)/.exec(rest)?.[1] ?? null;
+        })
+        .find((endText) => endText != null)
+    : undefined;
+  if (titleOpenEnded && opts.listStartIso) {
+    return { startIso: opts.listStartIso, endIso: null, endText: titleOpenEnded };
+  }
+
   const outfitDiscount = isStarRailShopOutfitDiscount(opts.title, content);
   const section = extractStarRailTimeSection(content, outfitDiscount);
   if (!section) {
