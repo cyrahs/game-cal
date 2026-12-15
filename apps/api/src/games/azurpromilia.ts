@@ -272,7 +272,102 @@ export function buildAzurPromiliaEvents(notices: readonly AzurPromiliaNotice[]):
     events.push(event);
   }
 
+  // Version activities listed in update notices; a notice with its own time
+  // section (same name) wins.
+  const named = new Set(events.map((e) => activityName(e.title)));
+  for (const notice of notices) {
+    for (const event of parseUpdateActivities(notice, maintenance)) {
+      if (named.has(activityName(event.title))) continue;
+      named.add(activityName(event.title));
+      events.push(event);
+    }
+  }
+
   return events.sort((x, y) => Date.parse(x.start_time) - Date.parse(y.start_time));
+}
+
+function activityName(title: string): string {
+  // 「祖灵战歌」活动说明 / 「祖灵战歌」即将开启 / 祖灵战歌 → 祖灵战歌
+  const quoted = /「([^」]+)」/.exec(title)?.[1];
+  return (quoted ?? title).replace(/\s+/g, "");
+}
+
+function escapeHtml(input: string): string {
+  return input.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * The 「● 全新活动」 list of an update maintenance notice. The site never posts
+ * the in-game activity notices, but these version activities run from the end
+ * of that maintenance until the next update: the same notice names it in its
+ * compensation window (「…更新维护后 - 2027年1月5日更新维护前」), and activities
+ * close at the 03:59 daily reset that morning (e.g. 「祖灵战歌」 ends
+ * 2027-01-05 03:59 per its in-game notice).
+ */
+export function parseUpdateActivities(
+  notice: AzurPromiliaNotice,
+  maintenance: ReadonlyMap<string, MaintenanceWindow>
+): CalendarEvent[] {
+  if (!/更新维护/.test(notice.title)) return [];
+  const lines = noticeHtmlToLines(notice.html);
+  const headingIndex = lines.findIndex((l) => /^[●•]\s*全新活动\s*$/.test(l));
+  if (headingIndex < 0) return [];
+
+  const anchor = publishDate(notice.startTime);
+  const window = findTimeRanges(lines, /维护时间/)
+    .map((raw) => splitRange(raw))
+    .map((range) => (range ? parsePoint(range[1], anchor) : null))
+    .find((p) => p?.time);
+  const fallbackDay = /(\d{1,2})月(\d{1,2})日/.exec(notice.title);
+  let start: string | null = null;
+  if (window?.time) start = toIso({ ...window.date, ...window.time });
+  else if (fallbackDay) {
+    const month = Number(fallbackDay[1]);
+    const day = Number(fallbackDay[2]);
+    const known = maintenance.get(dateKey({ year: inferYear(month, anchor), month, day }));
+    start = toIso(known?.end ?? { year: inferYear(month, anchor), month, day, hour: DEFAULT_MAINTENANCE_END_HOUR, minute: 0 });
+  }
+  if (!start) return [];
+
+  // The next update: the earliest 「X月X日更新维护前」 after this update starts.
+  const ends = lines
+    .flatMap((l) => [...l.matchAll(/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日\s*(?:版本)?更新(?:维护)?前/g)])
+    .map((m): DatePoint => {
+      const month = Number(m[2]);
+      return { year: m[1] ? Number(m[1]) : inferYear(month, anchor), month, day: Number(m[3]), hour: 3, minute: 59 };
+    })
+    .filter((p) => isValidDate(p))
+    .map((p) => toIso(p))
+    .filter((iso) => Date.parse(iso) > Date.parse(start!))
+    .sort((x, y) => Date.parse(x) - Date.parse(y));
+  const end = ends[0];
+  if (!end) return [];
+
+  const events: CalendarEvent[] = [];
+  let current: { name: string; lines: string[] } | null = null;
+  const flush = () => {
+    if (!current) return;
+    events.push({
+      id: `${notice.id}#${current.name}`,
+      title: current.name,
+      start_time: start!,
+      end_time: end,
+      content: current.lines.map((l) => `<p>${escapeHtml(l)}</p>`).join(""),
+      linkUrl: `${AZURPROMILIA_NEWS_DETAIL_URL}${notice.id}/`,
+    });
+  };
+  for (const line of lines.slice(headingIndex + 1)) {
+    if (/^[●•✦]/.test(line)) break;
+    const name = /^「([^」]+)」$/.exec(line)?.[1];
+    if (name) {
+      flush();
+      current = { name, lines: [] };
+    } else if (current) {
+      current.lines.push(line);
+    }
+  }
+  flush();
+  return events;
 }
 
 export async function fetchAzurPromiliaEvents(env: RuntimeEnv = {}): Promise<CalendarEvent[]> {

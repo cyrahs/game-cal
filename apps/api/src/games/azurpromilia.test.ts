@@ -174,3 +174,66 @@ test("Azur Promilia: request sign matches the official site (md5 of timestamp + 
   assert.equal(needsNoticeBody("《蓝色星原：旅谣》弦定观测（角色限定观测）玩法概率公示"), false);
   assert.equal(needsNoticeBody("Windows 10 / Windows 11|虚拟内存设置指南"), false);
 });
+
+// Trimmed from the official notice 920725774150012928 (12/17 update).
+const UPDATE_NOTICE: AzurPromiliaNotice = {
+  id: "920725774150012928",
+  title: "12月17日更新维护停机公告",
+  type: "notice",
+  startTime: Date.parse("2026-12-14T15:00:00+08:00"),
+  html: page(
+    "12月17日更新维护停机公告",
+    p("✦ 维护时间 ✦") +
+      p("12月17日 06:00（UTC+8） - 12月17日 11:00（UTC+8）") +
+      p("✦ 发放时间 ✦") +
+      p("2026年12月17日更新维护后 - 2027年1月5日更新维护前") +
+      p("✦ 领取条件 ✦") +
+      p("2026年12月17日更新维护前注册并解锁游戏内邮箱功能的星临者") +
+      p("✦ 更新内容 ✦") +
+      p("● 全新观测") +
+      p("「胧月绮影」弦定观测") +
+      p("可通过「胧月绮影」观测获取当期限定五星角色「源千代（爆发·暗）」。") +
+      p("● 全新活动") +
+      p("「刃鸣！狩猎盛典！」") +
+      p("星临者将协助源千代完成心眼、居合、返技、制敌四项技能的修行。") +
+      p("「祖灵战歌」") +
+      p("通过活动关卡即可领取【流光棱片】。") +
+      p("「栗栗花的大计划」") +
+      p("将指定道具提交给栗栗花，即可获得活动奖励！") +
+      p("● 全新角色装扮") +
+      p("「源千代·绯夜潜行」、「夏儿·星夜巡礼」")
+  ),
+};
+
+test("Azur Promilia: update notices list version activities until the next update", () => {
+  const events = buildAzurPromiliaEvents([UPDATE_NOTICE]);
+  assert.deepEqual(
+    events.map((e) => [e.id, e.title, e.start_time, e.end_time, e.is_gacha ?? false]),
+    [
+      ["920725774150012928#刃鸣！狩猎盛典！", "刃鸣！狩猎盛典！", "2026-12-17T11:00:00+08:00", "2027-01-05T03:59:00+08:00", false],
+      ["920725774150012928#祖灵战歌", "祖灵战歌", "2026-12-17T11:00:00+08:00", "2027-01-05T03:59:00+08:00", false],
+      ["920725774150012928#栗栗花的大计划", "栗栗花的大计划", "2026-12-17T11:00:00+08:00", "2027-01-05T03:59:00+08:00", false],
+    ]
+  );
+  assert.equal(events[1]!.content, "<p>通过活动关卡即可领取【流光棱片】。</p>");
+  assert.equal(events[1]!.linkUrl, "https://azurpromilia.manjuu.com/home/news/detail/920725774150012928/");
+});
+
+test("Azur Promilia: an activity notice with its own times replaces the update-list entry", () => {
+  const own: AzurPromiliaNotice = {
+    id: "3",
+    title: "「祖灵战歌」活动说明",
+    type: "notice",
+    startTime: Date.parse("2026-12-16T12:00:00+08:00"),
+    html: page("x", p("活动时间：12月17日更新后 - 12月31日 03:59")),
+  };
+  const events = buildAzurPromiliaEvents([UPDATE_NOTICE, own]);
+  const zuling = events.filter((e) => e.title.includes("祖灵战歌"));
+  assert.equal(zuling.length, 1);
+  assert.equal(zuling[0]!.end_time, "2026-12-31T03:59:00+08:00");
+});
+
+test("Azur Promilia: no next-update date means no guessed activities", () => {
+  const html = UPDATE_NOTICE.html.replace("2027年1月5日更新维护前", "另行通知");
+  assert.deepEqual(buildAzurPromiliaEvents([{ ...UPDATE_NOTICE, html }]), []);
+});
