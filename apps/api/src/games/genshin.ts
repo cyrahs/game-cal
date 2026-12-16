@@ -313,6 +313,22 @@ function addInferredMoonVersionMaintenanceEnds(map: Map<string, string>): void {
   }
 }
 
+// Once the previous version's update notes are taken down, its activities still say
+// 「7.2版本更新后」; versions run 42 days, so the current notes date the previous one.
+function addInferredPreviousNumericVersionMaintenanceEnds(map: Map<string, string>): void {
+  for (const [label, maintenanceEndIso] of [...map.entries()]) {
+    const numeric = /^(\d+)\.(\d+)$/.exec(label);
+    if (!numeric) continue;
+    const minor = Number(numeric[2]);
+    if (minor < 1) continue;
+
+    const previousLabel = `${numeric[1]}.${minor - 1}`;
+    if (map.has(previousLabel)) continue;
+    const inferred = addDaysToSourceIso(maintenanceEndIso, -42);
+    if (inferred) map.set(previousLabel, inferred);
+  }
+}
+
 function extractGenshinGachaTimeRangeFromContent(
   content: string | undefined,
   opts: {
@@ -576,6 +592,7 @@ export async function fetchGenshinEvents(env: RuntimeEnv = {}): Promise<Calendar
     }
   }
   addInferredMoonVersionMaintenanceEnds(versionMaintenanceEndByLabel);
+  addInferredPreviousNumericVersionMaintenanceEnds(versionMaintenanceEndByLabel);
 
   return filtered.map((item) => {
     const contentItem = contentById.get(item.ann_id);

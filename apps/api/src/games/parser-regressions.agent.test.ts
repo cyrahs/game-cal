@@ -2004,6 +2004,77 @@ test("Genshin resolves next-version starts from the maintenance preview before t
   }
 });
 
+test("Genshin dates previous-version starts after that version's update notes are gone", async () => {
+  const originalFetch = globalThis.fetch;
+  const listBody = {
+    retcode: 0,
+    message: "OK",
+    data: { list: [
+      {
+        type_id: 2,
+        type_label: "游戏公告",
+        list: [
+          {
+            ann_id: 22057,
+            title: "「她所眷爱的世界」7.3版本更新说明",
+            subtitle: "7.3版本更新说明",
+            start_time: "2026-12-16 07:00:00",
+            end_time: "2027-01-27 06:00:00",
+          },
+        ],
+      },
+      {
+        type_id: 1,
+        type_label: "活动公告",
+        list: [
+          {
+            ann_id: 21971,
+            title: "「晶石如林生长之地」时限内完成探索任务，可额外获得原石*400奖励",
+            subtitle: "「晶石如林生长之地」",
+            start_time: "2026-11-02 12:00:00",
+            end_time: "2027-01-26 14:59:59",
+          },
+        ],
+      },
+    ] },
+  };
+  const contentBody = {
+    retcode: 0,
+    message: "OK",
+    data: { list: [
+      {
+        ann_id: 22057,
+        content: '<p>〓更新时间〓</p><p><t class="t_gl">2026/12/16 06:00</t>开始，预计5个小时完成。</p>',
+      },
+      {
+        ann_id: 21971,
+        content: '<p>版本更新后将开启全新至冬区域：新基捷城、如翼之峰。</p><p>〓获取奖励时限〓</p><p>7.2版本更新后 ~ <t class="t_lc">2027/01/26 14:59</t></p>',
+      },
+    ] },
+  };
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    assert.ok(url === "https://fixture.invalid/list" || url === "https://fixture.invalid/content");
+    return new Response(JSON.stringify(url.endsWith("/content") ? contentBody : listBody), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    const events = await fetchGenshinEvents({
+      GENSHIN_API_URL: "https://fixture.invalid/list",
+      GENSHIN_CONTENT_API_URL: "https://fixture.invalid/content",
+    });
+    assert.deepEqual(
+      events.map(({ id, start_time, end_time }) => ({ id: String(id), start_time, end_time })),
+      [{ id: "21971", start_time: "2026-11-04T11:00:00+08:00", end_time: "2027-01-26T14:59:59+08:00" }]
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("Star Rail excludes notices that only link to a video", () => {
   assert.equal(
     shouldIncludeStarRailAnnouncement(
