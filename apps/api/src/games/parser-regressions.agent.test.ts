@@ -2165,3 +2165,28 @@ test("Endfield lists the trial a gacha notice opens alongside its own window", a
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Star Rail spans phased web activities from the first phase start to the last phase end", () => {
+  const content = [
+    "<p>活动规则</p>",
+    "<p>活动分为预约阶段和游玩阶段。</p>",
+    "<p>预约阶段</p>",
+    '<p>预约时间：2026/12/23 4.8版本更新后 - <t class="t_lc">2026/12/27 10:00:00</t></p>',
+    "<p>名单公布</p>",
+    '<p>公布时间：<t class="t_lc">2026/12/27 19:00:00</t> - <t class="t_lc">2026/12/28 12:00:00</t></p>',
+    "<p>游玩阶段</p>",
+    '<p>游玩时间：<t class="t_lc">2026/12/28 12:00:00</t> - <t class="t_lc">2027/02/01 05:59:00</t></p>',
+    '<p>「畅行券」生效时间为活动开启后首周：<t class="t_lc">2026/12/28 12:00:00</t> - <t class="t_lc">2027/01/04 12:00:00</t></p>',
+  ].join("");
+
+  assert.deepEqual(extractStarRailTimeRangeFromContent(content, {
+    title: "「列车贪吃派对（测试版）」：边打牌边自由聊天！",
+    versionMaintenanceEndByLabel: new Map([["4.8", "2026-12-23T11:00:00+08:00"]]),
+    singleVersionMaintenanceEndIso: null,
+    listStartIso: "2026-12-21T12:00:00+08:00",
+    listEndIso: "2027-02-01T05:59:00+08:00",
+  }), {
+    startIso: "2026-12-23T11:00:00+08:00",
+    endIso: "2027-02-01T05:59:00+08:00",
+  });
+});
