@@ -485,6 +485,20 @@ function extractStarRailTimeSection(
   return null;
 }
 
+// Notices split into phases (预约时间 … / 游玩时间 …) with no overall 活动时间 line:
+// the event runs from the first phase's start to the last phase's end.
+function extractStarRailPhasedTimeSection(text: string): string | null {
+  const phaseRe = new RegExp(
+    `^[^\\s：:「」]{2,6}时间[：:]\\s*(.+?)\\s*${RANGE_SEPARATOR_PATTERN}\\s*(${STARRAIL_DATE_TIME_PATTERN})$`
+  );
+  const phases = text
+    .split("\n")
+    .map((line) => phaseRe.exec(line.trim()))
+    .filter((match): match is RegExpExecArray => match != null);
+  if (phases.length < 2) return null;
+  return `活动时间：${phases[0]![1]} - ${phases[phases.length - 1]![2]}`;
+}
+
 function extractStarRailProseLaunchStart(
   text: string,
   listStartIso: string | undefined
@@ -609,6 +623,9 @@ export function extractStarRailTimeRangeFromContent(
   const outfitDiscount = isStarRailShopOutfitDiscount(opts.title, content);
   const section = extractStarRailTimeSection(content, outfitDiscount);
   if (!section) {
+    const phased = extractStarRailPhasedTimeSection(text);
+    if (phased) return extractStarRailTimeRangeFromContent(phased, opts);
+
     const fallback = longTermFallback(text);
     return fallback.startIso
       ? fallback
