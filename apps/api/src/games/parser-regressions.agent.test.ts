@@ -2190,3 +2190,63 @@ test("Star Rail spans phased web activities from the first phase start to the la
     endIso: "2027-02-01T05:59:00+08:00",
   });
 });
+
+test("WW starts a challenge cycle at its stated first-phase opening and drops feature guides", async () => {
+  const originalFetch = globalThis.fetch;
+  const cycle = {
+    id: "50978",
+    tabTitle: "【终焉矩阵】\n全新挑战周期开启",
+    category: "2",
+    tag: "3",
+    permanent: "0",
+    startTimeMs: Date.parse("2026-12-22T04:00:00+08:00"),
+    endTimeMs: Date.parse("2027-06-01T03:59:59+08:00"),
+    content: [
+      "<div>✦开放时间✦</div>",
+      "<div>终焉矩阵将以挑战周期的形式进行更新，每个挑战周期包含若干个挑战阶段，挑战阶段会在版本更新时随之更新。挑战周期与挑战阶段都拥有独立的奖励。</div>",
+      "<div>【终焉矩阵】第三周期「心明魇灭」的持续时间为：4.0版本 ~ 4.4版本</div>",
+      "<div>「心明魇灭」第一阶段开放时间为：2026年12月29日04:00（服务器时间） ~ 4.1版本更新维护前</div>",
+      "<div>✦奖励内容✦</div>",
+    ].join(""),
+  };
+  const featureGuide = {
+    id: "50977",
+    tabTitle: "【先行体验】功能说明",
+    category: "2",
+    tag: "3",
+    permanent: "0",
+    startTimeMs: Date.parse("2026-12-22T04:00:00+08:00"),
+    endTimeMs: Date.parse("2027-06-22T03:59:59+08:00"),
+    content: [
+      "<div>4.0版本开启后，【先行体验】将新增【前往新联邦】功能。</div>",
+      "<div>✦【先行体验】功能开放条件✦</div>",
+      "<div>在【潮汐任务】第一章・第一幕「嘤鸣初相召」任务中，前往今州城中枢信标处登录终端后解锁。</div>",
+      "<div>✦规则说明✦</div>",
+      "<div>漂泊者可通过先行体验提前接取不同章节的主线潮汐任务。</div>",
+    ].join(""),
+  };
+  globalThis.fetch = async (input) => {
+    assert.equal(String(input), "https://fixture.invalid/ww-cycle-phase");
+    return new Response(JSON.stringify({ game: [cycle, featureGuide] }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+
+  try {
+    const events = await fetchWwEvents({ WW_NOTICE_API_URL: "https://fixture.invalid/ww-cycle-phase" });
+    assert.deepEqual(events.map(({ id, start_time, end_time, end_time_kind, end_time_text }) => ({
+      id, start_time, end_time, end_time_kind, end_time_text,
+    })), [
+      {
+        id: "50978",
+        start_time: "2026-12-29T04:00:00+08:00",
+        end_time: null,
+        end_time_kind: "relative",
+        end_time_text: "4.0版本 ~ 4.4版本",
+      },
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
