@@ -193,6 +193,8 @@ function shouldIgnoreWwItem(
   const permanent = parseIntLike(item.permanent);
   if (permanent === 1) return true;
   if (isGachaEventTitle("ww", normalizedTitle)) return false;
+  // Feature guides such as 【先行体验】功能说明 describe a system, not a limited activity.
+  if (normalizedTitle.includes("功能说明") && !extractWwTimeSection(stripHtml(item.content))) return true;
   if (shouldIgnorePermanentOnlyWwItem(item)) return true;
   if (WW_IGNORE_TITLE_WORDS.some((w) => normalizedTitle.includes(w))) return true;
   if (WW_PROMOTION_TITLE_WORDS.some((w) => normalizedTitle.includes(w))) return true;
@@ -258,7 +260,7 @@ const WW_FUZZY_START_TIME_RANGE_RE = new RegExp(
   `${WW_RANGE_SEPARATOR_PATTERN}\\s*(${WW_DATE_TIME_PATTERN})`
 );
 const WW_SINGLE_START_TIME_RE = new RegExp(
-  `(?:活动时间|唤取时间|开放时间|领取时间|开启时间)\\s*[：:]?\\s*(${WW_DATE_TIME_PATTERN})`
+  `(?:活动时间|唤取时间|开放时间|领取时间|开启时间)\\s*为?\\s*[：:]?\\s*(${WW_DATE_TIME_PATTERN})`
 );
 const WW_CHALLENGE_CYCLE_VERSION_RANGE_RE = new RegExp(
   String.raw`周期[^。；;]{0,60}?持续时间为[：:\s]*((?:\d+(?:\.\d+)+)\s*版本\s*${WW_RANGE_SEPARATOR_PATTERN}\s*(?:\d+(?:\.\d+)+)\s*版本)`
