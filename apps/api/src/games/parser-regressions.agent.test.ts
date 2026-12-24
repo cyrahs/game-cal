@@ -2250,3 +2250,10 @@ test("WW starts a challenge cycle at its stated first-phase opening and drops fe
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Star Rail excludes music album release notices from events", () => {
+  assert.equal(shouldIncludeStarRailAnnouncement(
+    "活动音乐专辑《星空剧场4》正式上线",
+    "<p>亲爱的开拓者：</p><p>「星空剧场4」——《崩坏：星穹铁道》全新活动音乐专辑《星空剧场4 Astral Theater Vol.4》现已正式上线！</p><p>专辑共收录了31首由HOYO-MiX音乐团队为《崩坏：星穹铁道》创作的原声音乐。欢迎各位开拓者前往QQ音乐、酷狗音乐、酷我音乐收听。</p>"
+  ), false);
+});

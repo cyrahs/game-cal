@@ -105,6 +105,7 @@ const IGNORE_WORDS = [
   "新增关卡",
   "获得加强",
   "全新课题重磅更新",
+  "音乐专辑",
 ];
 
 // Allowlist titles that would otherwise be removed by broad filters.
