@@ -45,6 +45,8 @@ type EndfieldParsedWindow = {
   start: string | null;
   end: string | null;
   endText?: string | null;
+  // Date-only start ("2026/12/29 闪断更新后"), as YYYY-MM-DD.
+  startDate?: string | null;
 };
 
 const ENDFIELD_WEBVIEW_DEFAULT =
@@ -250,8 +252,19 @@ export function parseEndfieldWindowText(input: string): EndfieldParsedWindow {
   const endKw = new RegExp(
     `(?:结束时间|截止时间|截至|截止)\\s*(?:[:：])?\\s*(${ENDFIELD_DATE_TIME_WITH_SUFFIX_PATTERN})`
   ).exec(text);
+  // A date-only start ("2026/12/29 闪断更新后 - 2027/02/01 04:00") has no usable time,
+  // so keep the explicit end and let the caller fall back to startAt.
+  const endFromDateOnlyStart = new RegExp(
+    `(\\d{4})[\\/.\\-](\\d{1,2})[\\/.\\-](\\d{1,2})(?!\\d|\\s*\\d{1,2}:)[^0-9。；;]{0,40}?${ENDFIELD_RANGE_SEPARATOR_PATTERN}\\s*(${ENDFIELD_DATE_TIME_PATTERN})`
+  ).exec(text);
   const start = normalizeDateTimeCandidate(startKw?.[1]);
-  const end = normalizeDateTimeCandidate(endKw?.[1] ?? endFromRangeWithFuzzyStart?.[1]);
+  const end = normalizeDateTimeCandidate(
+    endKw?.[1] ?? endFromRangeWithFuzzyStart?.[1] ?? endFromDateOnlyStart?.[4]
+  );
+  const startDate =
+    !start && !endKw && !endFromRangeWithFuzzyStart && endFromDateOnlyStart
+      ? `${endFromDateOnlyStart[1]}-${endFromDateOnlyStart[2]!.padStart(2, "0")}-${endFromDateOnlyStart[3]!.padStart(2, "0")}`
+      : null;
   const standaloneRelativeEndText = extractRelativeEndText(text);
 
   if (start || end) {
@@ -259,6 +272,7 @@ export function parseEndfieldWindowText(input: string): EndfieldParsedWindow {
       start,
       end,
       endText: end ? null : standaloneRelativeEndText,
+      ...(startDate ? { startDate } : {}),
     };
   }
 
@@ -776,9 +790,18 @@ function resolveEndfieldStartNaive(
   item: HypergryphAggregateItem,
   parsedStart: string | null,
   html: string,
-  versionStartNaive: string | null
+  versionStartNaive: string | null,
+  parsedStartDate?: string | null
 ): string | null {
   if (parsedStart) return parsedStart;
+  if (parsedStartDate) {
+    // Publication time on the stated day (e.g. right after a hotfix), else that day's start.
+    const publishedNaive =
+      item.startAt != null
+        ? unixSecondsToIsoWithSourceOffset(item.startAt, ENDFIELD_SOURCE_TZ_OFFSET).slice(0, 19).replace("T", " ")
+        : null;
+    return publishedNaive?.startsWith(parsedStartDate) ? publishedNaive : `${parsedStartDate} 00:00:00`;
+  }
 
   const text = stripHtml(html);
   if (/版本(?:开启后|更新(?:维护)?后(?:开启)?|期间)/.test(text)) {
@@ -1225,7 +1248,13 @@ export async function fetchEndfieldEvents(env: RuntimeEnv = {}): Promise<Calenda
           : null;
       const end = parsedWindow.end ?? namedMaintenanceEnd;
       const endText = namedMaintenanceEnd ? null : parsedWindow.endText;
-      const startNaive = resolveEndfieldStartNaive(it, start, html, versionStartNaive);
+      const startNaive = resolveEndfieldStartNaive(
+        it,
+        start,
+        html,
+        versionStartNaive,
+        parsedWindow.startDate
+      );
       if (!startNaive) return [];
 
       const title = normalizeTitle(it.title) || it.cid || "活动";

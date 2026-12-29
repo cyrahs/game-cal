@@ -2257,3 +2257,67 @@ test("Star Rail excludes music album release notices from events", () => {
     "<p>亲爱的开拓者：</p><p>「星空剧场4」——《崩坏：星穹铁道》全新活动音乐专辑《星空剧场4 Astral Theater Vol.4》现已正式上线！</p><p>专辑共收录了31首由HOYO-MiX音乐团队为《崩坏：星穹铁道》创作的原声音乐。欢迎各位开拓者前往QQ音乐、酷狗音乐、酷我音乐收听。</p>"
   ), false);
 });
+
+test("Endfield keeps activities whose window starts on a bare date", async () => {
+  const originalFetch = globalThis.fetch;
+  const startAt = Date.parse("2026-12-29T20:55:00+08:00") / 1000;
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        code: 0,
+        data: {
+          list: [
+            {
+              cid: "0671",
+              tab: "events",
+              title: "周年庆典月卡",
+              header: "「周年庆典月卡」赠礼活动",
+              startAt,
+              data: {
+                html: [
+                  "<p>▼//活动时间</p>",
+                  "<p>2026/12/29 闪断更新后 - 2027/02/01 04:00（服务器时间）</p>",
+                  "<p>▼//活动奖励</p>",
+                  "<p>活动期间，累计最多可获得【嵌晶玉】×6000。</p>",
+                ].join(""),
+              },
+            },
+            {
+              cid: "2006",
+              tab: "events",
+              title: "新版本导览",
+              header: "「苍白的终结者」新版本导览上线丨预约并浏览即可领嵌晶玉×2000！",
+              startAt,
+              data: {
+                html: [
+                  "<p>「苍白的终结者」新版本导览专题网页已上线。预约并浏览新版本内容，共可领取【嵌晶玉】×2000。</p>",
+                  "<p>预约及奖励领取时间：2026/12/29 - 2027/01/07 04:00（UTC+8）</p>",
+                  "<p>▼//奖励领取说明</p>",
+                  "<p>版本预约奖励：预约成功后发放【嵌晶玉】×500，「苍白的终结者」版本更新后发放剩余的【嵌晶玉】×500。</p>",
+                ].join(""),
+              },
+            },
+          ],
+        },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+
+  try {
+    const events = await fetchEndfieldEvents({
+      ENDFIELD_CODE: "fixture",
+      ENDFIELD_AGGREGATE_API_URL: "https://fixture.invalid/aggregate",
+    });
+    assert.deepEqual(
+      events
+        .map(({ id, start_time, end_time }) => ({ id, start_time, end_time }))
+        .sort((a, b) => String(a.id).localeCompare(String(b.id))),
+      [
+        { id: "0671", start_time: "2026-12-29T20:55:00+08:00", end_time: "2027-02-01T04:00:00+08:00" },
+        { id: "2006", start_time: "2026-12-29T20:55:00+08:00", end_time: "2027-01-07T04:00:00+08:00" },
+      ]
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
